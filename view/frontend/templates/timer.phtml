@@ -1,0 +1,26 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CountdownTimer::timer.phtml (started by countdown-script.phtml)
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Mage2Expert\CountdownTimer\Block\Timer;
+
+/** @var Timer $block */
+/** @var Escaper $escaper */
+
+$expiredMessage = $block->getExpiredDisableCartMessage();
+?>
+<?php if ($block->hasActiveTimer()): ?>
+    <div class="m2e-countdown-timer" data-countdown-timer-id="<?= $escaper->escapeHtmlAttr($block->getTimerId()) ?>"
+         data-m2e-countdown="<?= $escaper->escapeHtmlAttr($block->getTimerConfigJson()) ?>">
+        <div class="m2e-countdown-timer__label" aria-live="off"></div>
+        <div class="m2e-countdown-timer__display" aria-hidden="true"></div>
+        <div class="m2e-countdown-timer__expired" hidden></div>
+    </div>
+<?php elseif ($expiredMessage): ?>
+    <div class="m2e-countdown-timer__expired"><?= $escaper->escapeHtml($expiredMessage) ?></div>
+<?php endif; ?>

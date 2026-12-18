@@ -1,0 +1,18 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CountdownTimer::sticky_bar.phtml (used by countdown-script.phtml)
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Mage2Expert\CountdownTimer\Block\StickyBar;
+
+/** @var StickyBar $block */
+/** @var Escaper $escaper */
+?>
+<?php if ($block->isEnabled()): ?>
+    <div id="m2e-countdown-sticky-bar" hidden
+         data-m2e-countdown-bar="<?= $escaper->escapeHtmlAttr($block->getBarConfigJson()) ?>"></div>
+<?php endif; ?>

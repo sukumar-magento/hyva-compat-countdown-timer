@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- The base module's Luma containers (product.info.form.content, product.info.media) are not on Hyvä -->
+        <referenceBlock name="mage2expert.countdowntimer.product.below_price" remove="true"/>
+        <referenceBlock name="mage2expert.countdowntimer.product.below_cart" remove="true"/>
+        <referenceBlock name="mage2expert.countdowntimer.product.above_gallery" remove="true"/>
+
+        <!-- Rendered next to Hyvä's price, add to cart and gallery blocks by Observer\AddProductPageTimers -->
+        <referenceBlock name="product.info">
+            <block class="Mage2Expert\CountdownTimer\Block\Timer"
+                   name="mage2expert.hyvacompat.countdowntimer.below_price"
+                   template="Mage2Expert_CountdownTimer::timer.phtml">
+                <arguments>
+                    <argument name="position" xsi:type="string">below_price</argument>
+                </arguments>
+            </block>
+            <block class="Mage2Expert\CountdownTimer\Block\Timer"
+                   name="mage2expert.hyvacompat.countdowntimer.below_cart"
+                   template="Mage2Expert_CountdownTimer::timer.phtml">
+                <arguments>
+                    <argument name="position" xsi:type="string">below_cart</argument>
+                </arguments>
+            </block>
+            <block class="Mage2Expert\CountdownTimer\Block\Timer"
+                   name="mage2expert.hyvacompat.countdowntimer.above_gallery"
+                   template="Mage2Expert_CountdownTimer::timer.phtml">
+                <arguments>
+                    <argument name="position" xsi:type="string">above_gallery</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

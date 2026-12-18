@@ -1,0 +1,128 @@
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Styles of Mage2Expert_CountdownTimer (web/css/source/_module.less) for the Hyvä Tailwind build
+ */
+.m2e-countdown-timer {
+  --m2e-countdown-urgency-color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+.m2e-countdown-timer__label {
+  color: #555;
+  font-size: 13px;
+}
+.m2e-countdown-timer.m2e-countdown-timer--urgent .m2e-countdown-timer__label {
+  color: var(--m2e-countdown-urgency-color);
+  font-weight: 600;
+}
+.m2e-countdown-timer__display {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+.m2e-countdown-timer__unit {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+}
+.m2e-countdown-timer__digit {
+  border-radius: 4px;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  min-width: 2em;
+  padding: 4px 6px;
+  text-align: center;
+}
+.m2e-countdown-timer__unit-label {
+  color: #888;
+  font-size: 10px;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+.m2e-countdown-timer__expired {
+  color: #d32f2f;
+  font-size: 13px;
+}
+.m2e-countdown-timer.m2e-countdown-timer--pulse {
+  animation: m2e-countdown-pulse 1s ease-in-out infinite;
+}
+.m2e-countdown-timer.m2e-countdown-timer--digital-boxes .m2e-countdown-timer__digit {
+  background: var(--m2e-countdown-digit-bg, #f5f5f5);
+  border-radius: var(--m2e-countdown-digit-radius, 4px);
+  color: var(--m2e-countdown-digit-color, #222);
+  font-size: 18px;
+  font-weight: 700;
+}
+.m2e-countdown-timer.m2e-countdown-timer--flip-clock .m2e-countdown-timer__digit--flip {
+  background: var(--m2e-countdown-digit-bg, #222);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15) inset;
+  color: var(--m2e-countdown-digit-color, #fff);
+  font-size: 20px;
+  font-weight: 700;
+}
+.m2e-countdown-timer.m2e-countdown-timer--minimal-text .m2e-countdown-timer__display {
+  color: var(--m2e-countdown-digit-color, #d32f2f);
+  font-size: var(--m2e-countdown-font-size, 14px);
+  font-weight: var(--m2e-countdown-font-weight, 600);
+}
+.m2e-countdown-timer__separator {
+  color: var(--m2e-countdown-digit-bg, #222);
+  font-size: 20px;
+  font-weight: 700;
+}
+@keyframes m2e-countdown-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.m2e-countdown-sticky-bar {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  left: 0;
+  padding: 10px 16px;
+  position: fixed;
+  right: 0;
+  z-index: 999;
+}
+.m2e-countdown-sticky-bar.m2e-countdown-sticky-bar--top {
+  top: 0;
+}
+.m2e-countdown-sticky-bar.m2e-countdown-sticky-bar--bottom {
+  bottom: 0;
+}
+.m2e-countdown-sticky-bar__dismiss {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
+.m2e-countdown-sticky-bar .m2e-countdown-timer {
+  align-items: center;
+  flex-direction: row;
+  margin: 0;
+}
+.m2e-countdown-timer--cart-reminder {
+  padding: 12px 16px;
+}
+.m2e-countdown-timer--tile {
+  margin: 8px 0 0;
+}
+.m2e-countdown-above-gallery .m2e-countdown-timer {
+  margin-top: 0;
+}
+.m2e-countdown-sticky-bar .m2e-countdown-timer__label,
+.m2e-countdown-sticky-bar .m2e-countdown-timer__unit-label {
+  color: inherit;
+}

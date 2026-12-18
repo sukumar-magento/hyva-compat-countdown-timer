@@ -1,0 +1,18 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_CountdownTimer::category_timers.phtml (used by countdown-script.phtml)
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Mage2Expert\CountdownTimer\Block\CategoryTimers;
+
+/** @var CategoryTimers $block */
+/** @var Escaper $escaper */
+?>
+<?php if ($block->isEnabled()): ?>
+    <div id="m2e-countdown-category" hidden
+         data-m2e-countdown-category="<?= $escaper->escapeHtmlAttr($block->getTimersConfigJson()) ?>"></div>
+<?php endif; ?>

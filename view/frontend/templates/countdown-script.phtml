@@ -1,0 +1,444 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Plain JavaScript version of Mage2Expert_CountdownTimer's RequireJS widgets for Hyvä:
+ * js/countdown-timer.js, js/view/category-timers.js and js/view/sticky-bar.js.
+ * Timers are read from the data-m2e-countdown* attributes printed by this module's templates.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+
+$jsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE;
+$translations = [
+    'days' => __('Days'),
+    'hours' => __('Hours'),
+    'minutes' => __('Minutes'),
+    'seconds' => __('Seconds'),
+    'day1' => __('1 day'),
+    'dayN' => __('%1 days'),
+    'hour1' => __('1 hour'),
+    'hourN' => __('%1 hours'),
+    'minute1' => __('1 minute'),
+    'minuteN' => __('%1 minutes'),
+    'second1' => __('1 second'),
+    'secondN' => __('%1 seconds'),
+    'endsIn' => __('Ends in %1'),
+    'dismiss' => __('Dismiss'),
+];
+$translations = array_map('strval', $translations);
+?>
+<script>
+    (() => {
+        'use strict';
+
+        const T = <?= /* @noEscape */ json_encode($translations, $jsonFlags) ?>;
+        const UNIT_LABELS = {days: T.days, hours: T.hours, minutes: T.minutes, seconds: T.seconds};
+
+        const pad = (value) => String(value).padStart(2, '0');
+
+        const breakdown = (remainingMs) => {
+            const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+
+            return {
+                days: Math.floor(totalSeconds / 86400),
+                hours: Math.floor((totalSeconds % 86400) / 3600),
+                minutes: Math.floor((totalSeconds % 3600) / 60),
+                seconds: totalSeconds % 60,
+                totalSeconds
+            };
+        };
+
+        // Largest non-zero unit as text, e.g. "2 days"
+        const humanize = (parts) => {
+            if (parts.days > 0) {
+                return parts.days === 1 ? T.day1 : T.dayN.replace('%1', parts.days);
+            }
+            if (parts.hours > 0) {
+                return parts.hours === 1 ? T.hour1 : T.hourN.replace('%1', parts.hours);
+            }
+            if (parts.minutes > 0) {
+                return parts.minutes === 1 ? T.minute1 : T.minuteN.replace('%1', parts.minutes);
+            }
+
+            return parts.seconds === 1 ? T.second1 : T.secondN.replace('%1', parts.seconds);
+        };
+
+        const span = (className, text) => {
+            const element = document.createElement('span');
+            element.className = className;
+            if (text !== undefined) {
+                element.textContent = text;
+            }
+
+            return element;
+        };
+
+        class CountdownTimer {
+            constructor(config, element) {
+                this.config = config || {};
+                this.element = element;
+                this.lastAnnouncedThreshold = null;
+                this.expired = false;
+                this.label = element.querySelector('.m2e-countdown-timer__label');
+                this.display = element.querySelector('.m2e-countdown-timer__display');
+                this.expiredElement = element.querySelector('.m2e-countdown-timer__expired');
+
+                const styleClass = (this.config.displayStyle || 'digital_boxes').replace(/_/g, '-');
+                element.classList.add('m2e-countdown-timer--' + styleClass);
+                this.applyStyleSettings();
+                this.tick();
+                this.intervalId = setInterval(() => this.tick(), 1000);
+            }
+
+            applyStyleSettings() {
+                const styles = (this.config.styles || {})[this.config.displayStyle || 'digital_boxes'] || {};
+                const vars = {
+                    '--m2e-countdown-digit-color': styles.color,
+                    '--m2e-countdown-digit-bg': styles.background,
+                    '--m2e-countdown-digit-radius': styles.radius !== null && styles.radius !== undefined
+                        ? styles.radius + 'px' : null,
+                    '--m2e-countdown-font-size': styles.font_size ? styles.font_size + 'px' : null,
+                    '--m2e-countdown-font-weight': styles.font_weight
+                };
+
+                Object.keys(vars).forEach((name) => {
+                    if (vars[name]) {
+                        this.element.style.setProperty(name, vars[name]);
+                    }
+                });
+
+                this.flipSeparator = this.config.displayStyle === 'flip_clock' && Boolean(styles.separator);
+                this.element.classList.toggle('m2e-countdown-timer--separator', this.flipSeparator);
+            }
+
+            tick() {
+                // The element was replaced (e.g. Hyvä's AJAX cart update): stop this instance
+                if (!this.element.isConnected) {
+                    clearInterval(this.intervalId);
+                    return;
+                }
+                const remainingMs = this.config.endTimestamp - Date.now();
+
+                if (remainingMs <= 0) {
+                    this.handleExpiry();
+                    return;
+                }
+
+                const parts = breakdown(remainingMs);
+                this.render(parts);
+                this.applyUrgency(parts.totalSeconds);
+            }
+
+            render(parts) {
+                const timeFormat = this.config.timeFormat || 'dhms';
+                const label = timeFormat === 'humanized' ? this.humanizedLabel(parts) : this.labelPrefix();
+
+                if (this.label.textContent !== label) {
+                    this.label.textContent = label;
+                }
+
+                if (timeFormat === 'humanized') {
+                    this.display.textContent = '';
+                    return;
+                }
+
+                const units = timeFormat === 'hms'
+                    ? ['hours', 'minutes', 'seconds']
+                    : ['days', 'hours', 'minutes', 'seconds'];
+                const formatted = units.map((unit) => ({value: pad(parts[unit]), label: UNIT_LABELS[unit]}));
+
+                if (this.config.displayStyle === 'minimal_text') {
+                    this.display.textContent = formatted.map((unit) => unit.value).join(':');
+                    return;
+                }
+
+                const isFlip = this.config.displayStyle === 'flip_clock';
+                const fragment = document.createDocumentFragment();
+
+                formatted.forEach((unit, index) => {
+                    const unitElement = span('m2e-countdown-timer__unit');
+                    unitElement.appendChild(span(
+                        isFlip ? 'm2e-countdown-timer__digit m2e-countdown-timer__digit--flip'
+                            : 'm2e-countdown-timer__digit',
+                        unit.value
+                    ));
+
+                    // Flip Clock "Separator Style": Enabled = colon between units, Disabled = unit labels
+                    if (this.flipSeparator && index > 0) {
+                        fragment.appendChild(span('m2e-countdown-timer__separator', ':'));
+                    }
+                    if (!this.flipSeparator) {
+                        unitElement.appendChild(span('m2e-countdown-timer__unit-label', unit.label));
+                    }
+                    fragment.appendChild(unitElement);
+                });
+
+                this.display.replaceChildren(fragment);
+            }
+
+            humanizedLabel(parts) {
+                const template = (this.config.labelText || '').trim();
+                const time = humanize(parts);
+
+                if (template.indexOf('{time}') !== -1) {
+                    return template.replace('{time}', time);
+                }
+
+                return template ? template + ' ' + time : T.endsIn.replace('%1', time);
+            }
+
+            labelPrefix() {
+                return (this.config.labelText || '').split('{time}')[0].trim();
+            }
+
+            applyUrgency(totalSeconds) {
+                const urgency = this.config.urgency;
+                if (!urgency) {
+                    return;
+                }
+
+                const hoursRemaining = totalSeconds / 3600;
+                let color = null;
+                let thresholdKey = null;
+
+                if (hoursRemaining <= urgency.threshold2_hours) {
+                    color = urgency.threshold2_color;
+                    thresholdKey = 'threshold2';
+                } else if (hoursRemaining <= urgency.threshold1_hours) {
+                    color = urgency.threshold1_color;
+                    thresholdKey = 'threshold1';
+                }
+
+                this.element.classList.toggle(
+                    'm2e-countdown-timer--pulse',
+                    Boolean(urgency.pulse && thresholdKey === 'threshold2')
+                );
+
+                if (color) {
+                    this.element.style.setProperty('--m2e-countdown-urgency-color', color);
+                    this.element.classList.add('m2e-countdown-timer--urgent');
+                } else {
+                    this.element.classList.remove('m2e-countdown-timer--urgent');
+                }
+
+                if (thresholdKey !== this.lastAnnouncedThreshold) {
+                    this.lastAnnouncedThreshold = thresholdKey;
+                    if (thresholdKey) {
+                        this.label.setAttribute('aria-live', 'polite');
+                        setTimeout(() => this.label.setAttribute('aria-live', 'off'), 1000);
+                    }
+                }
+            }
+
+            showExpiredMessage() {
+                this.display.hidden = true;
+                this.label.hidden = true;
+                this.expiredElement.textContent = this.config.expiryMessage || '';
+                this.expiredElement.hidden = false;
+            }
+
+            handleExpiry() {
+                if (this.expired) {
+                    return;
+                }
+                this.expired = true;
+                clearInterval(this.intervalId);
+
+                switch (this.config.expiryBehavior) {
+                    case 'hide':
+                        this.element.hidden = true;
+                        this.element.style.display = 'none';
+                        break;
+                    case 'message':
+                        this.showExpiredMessage();
+                        break;
+                    case 'disable_cart':
+                        this.showExpiredMessage();
+                        // An offer that expires while the shopper is on the page also disables Add to Cart
+                        document.querySelectorAll('#product-addtocart-button, [data-role="tocart"]')
+                            .forEach((button) => {
+                                button.disabled = true;
+                                button.classList.add('disabled');
+                            });
+                        break;
+                    case 'redirect':
+                        if (this.config.expiryRedirectUrl) {
+                            window.location.href = this.config.expiryRedirectUrl;
+                        }
+                        break;
+                    default:
+                        this.render({days: 0, hours: 0, minutes: 0, seconds: 0, totalSeconds: 0});
+                }
+            }
+        }
+
+        const readJson = (element, attribute) => {
+            try {
+                return JSON.parse(element.getAttribute(attribute) || '{}') || {};
+            } catch (e) {
+                return {};
+            }
+        };
+
+        const createTimerElement = (id) => {
+            const timer = document.createElement('div');
+            timer.className = 'm2e-countdown-timer';
+            timer.setAttribute('data-countdown-timer-id', id);
+            timer.appendChild(Object.assign(document.createElement('div'), {className: 'm2e-countdown-timer__label'}));
+            const display = Object.assign(document.createElement('div'), {className: 'm2e-countdown-timer__display'});
+            timer.appendChild(display);
+            const expired = Object.assign(document.createElement('div'), {className: 'm2e-countdown-timer__expired'});
+            expired.hidden = true;
+            timer.firstChild.setAttribute('aria-live', 'off');
+            timer.children[1].setAttribute('aria-hidden', 'true');
+            timer.appendChild(expired);
+
+            return timer;
+        };
+
+        // Product page and cart timers
+        const initTimers = () => {
+            document.querySelectorAll('[data-m2e-countdown]:not([data-m2e-countdown-started])').forEach((element) => {
+                element.setAttribute('data-m2e-countdown-started', '');
+                new CountdownTimer(readJson(element, 'data-m2e-countdown'), element);
+            });
+        };
+
+        // Category product tiles (port of js/view/category-timers.js)
+        const initCategoryTimers = () => {
+            const source = document.getElementById('m2e-countdown-category');
+            const config = source ? readJson(source, 'data-m2e-countdown-category') : {};
+            const timers = config.timers || {};
+
+            if (!Object.keys(timers).length) {
+                return;
+            }
+
+            document.querySelectorAll('.product-item').forEach((tile) => {
+                const productInput = tile.querySelector('input[name="product"]');
+                const productId = productInput ? productInput.value : null;
+
+                if (!productId || !timers[productId] || tile.querySelector('.m2e-countdown-timer--tile')) {
+                    return;
+                }
+
+                const timer = createTimerElement('tile-' + productId);
+                timer.classList.add('m2e-countdown-timer--tile');
+
+                const priceBox = tile.querySelector('.price-box');
+                const actions = tile.querySelector('button[type="submit"], .btn-primary');
+                const actionsRow = actions ? actions.closest('.mt-auto') : null;
+
+                if (config.position === 'below_price' && priceBox) {
+                    priceBox.after(timer);
+                } else if (actionsRow) {
+                    // Keep the actions at the bottom of the card, with the timer right above them
+                    timer.classList.add('mt-auto');
+                    actionsRow.classList.remove('mt-auto');
+                    actionsRow.before(timer);
+                } else {
+                    tile.appendChild(timer);
+                }
+
+                new CountdownTimer(timers[productId], timer);
+            });
+        };
+
+        // Sticky bar (port of js/view/sticky-bar.js)
+        const initStickyBar = () => {
+            const source = document.getElementById('m2e-countdown-sticky-bar');
+            const config = source ? readJson(source, 'data-m2e-countdown-bar') : {};
+
+            if (!config.position || document.querySelector('.m2e-countdown-sticky-bar')) {
+                return;
+            }
+
+            const cookieName = 'm2e_countdown_sticky_dismissed'
+                + (config.dismissPersist === 'campaign' && config.campaignId ? '_' + config.campaignId : '');
+
+            if (config.dismissible && document.cookie.split('; ').some((item) => item.startsWith(cookieName + '='))) {
+                return;
+            }
+
+            const bar = document.createElement('div');
+            bar.className = 'm2e-countdown-sticky-bar m2e-countdown-sticky-bar--' + config.position;
+            bar.style.background = config.backgroundColor || '#222';
+            bar.style.color = config.textColor || '#fff';
+
+            let timerElement = null;
+            if (config.linksTo === 'banner_text' || !config.timer) {
+                bar.appendChild(span('', config.bannerText || ''));
+            } else {
+                timerElement = createTimerElement('timer-sticky-bar');
+                bar.appendChild(timerElement);
+            }
+
+            // The bar is position:fixed; reserve its height on <body> so it does not cover the page
+            const paddingSide = config.position === 'top' ? 'paddingTop' : 'paddingBottom';
+            const reserveSpace = () => {
+                document.body.style[paddingSide] = bar.offsetHeight + 'px';
+            };
+
+            if (config.dismissible) {
+                const dismiss = document.createElement('button');
+                dismiss.type = 'button';
+                dismiss.className = 'm2e-countdown-sticky-bar__dismiss';
+                dismiss.setAttribute('aria-label', T.dismiss);
+                dismiss.textContent = '×';
+                dismiss.addEventListener('click', () => {
+                    bar.remove();
+                    document.body.style[paddingSide] = '';
+                    window.removeEventListener('resize', reserveSpace);
+                    let cookie = cookieName + '=1; path=/; SameSite=Lax';
+                    if (config.dismissPersist === 'campaign') {
+                        cookie += '; max-age=' + (365 * 86400);
+                    }
+                    document.cookie = cookie;
+                });
+                bar.appendChild(dismiss);
+            }
+
+            if (config.position === 'top') {
+                document.body.prepend(bar);
+            } else {
+                document.body.appendChild(bar);
+            }
+
+            if (timerElement) {
+                new CountdownTimer(config.timer, timerElement);
+            }
+
+            reserveSpace();
+            window.addEventListener('resize', reserveSpace);
+        };
+
+        const init = () => {
+            initTimers();
+            initCategoryTimers();
+            initStickyBar();
+        };
+
+        window.Mage2ExpertCountdownTimer = {
+            init: (config, element) => new CountdownTimer(config, element),
+            initAll: init
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init, {once: true});
+        } else {
+            init();
+        }
+
+        // Hyvä replaces #maincontent after cart updates (hyva.postCart), then reloads section data
+        window.addEventListener('reload-customer-section-data', () => setTimeout(initTimers, 0));
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

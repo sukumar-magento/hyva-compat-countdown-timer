@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Hyvä has no "header-wrapper" container: the sticky bar config goes to the end of the page -->
+        <referenceBlock name="mage2expert.countdowntimer.stickybar" remove="true"/>
+        <referenceContainer name="before.body.end">
+            <block class="Mage2Expert\CountdownTimer\Block\StickyBar" name="mage2expert.hyvacompat.countdowntimer.stickybar"
+                   template="Mage2Expert_CountdownTimer::sticky_bar.phtml"/>
+            <block class="Magento\Framework\View\Element\Template" name="mage2expert.hyvacompat.countdowntimer.script"
+                   template="Mage2Expert_HyvaCompatCountdownTimer::countdown-script.phtml"
+                   ifconfig="mage2expert_countdowntimer/general/enabled"/>
+        </referenceContainer>
+    </body>
+</page>
